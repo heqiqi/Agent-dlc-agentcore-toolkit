@@ -65,7 +65,13 @@ def find_dataset(name: str) -> dict | None:
 def wait_active(dataset_id: str, version: str | None = None, timeout: int = 300) -> dict:
     ctl = kit.client("bedrock-agentcore-control")
     for _ in range(timeout // 5):
-        d = ctl.get_dataset(datasetId=dataset_id, **({"datasetVersion": version} if version else {}))
+        try:
+            d = ctl.get_dataset(datasetId=dataset_id, **({"datasetVersion": version} if version else {}))
+        except ctl.exceptions.ResourceNotFoundException:
+            if not version:
+                raise
+            time.sleep(5)  # a just-published version is not readable for a few seconds
+            continue
         if d["status"] == "ACTIVE":
             return d
         if d["status"].endswith("FAILED"):
