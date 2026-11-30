@@ -67,6 +67,8 @@ def main() -> int:
         return 1
     for r in accept:
         r["metadata"]["lifecycle_step"] = "feedback->define"
+        # AgentCore datasets cap metadata at 2048 bytes; the replies stay reachable via origin_session_id
+        r["metadata"].get("lineage", {}).pop("actual_responses", None)
     summary = {"accepted": len(accept), "judge_error": len(judge),
                "skipped": len(rows) - len(accept) - len(judge), "dry_run": a.dry_run}
     if a.dry_run:
