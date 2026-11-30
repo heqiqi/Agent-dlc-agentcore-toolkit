@@ -69,6 +69,14 @@ def make_invoker(arn: str):
     return invoke
 
 
+def no_ground_truth(error: str | None) -> bool:
+    """The row has no reference input this evaluator needs (e.g. no expected_trajectory for a no-tool row): the
+    metric does not apply to the row. run_ondemand.py skips these up front via gate.yaml needs_gt; the dataset
+    runner sends every evaluator to every row, so drop them here instead of counting them as evaluator errors."""
+    return bool(error) and error.startswith("EvaluationRequestValidationError") \
+        and "not provided in reference inputs" in error
+
+
 def ondemand_items(result) -> list[dict]:
     items = []
     for sc in result.scenario_results:
@@ -77,12 +85,14 @@ def ondemand_items(result) -> list[dict]:
                           "value": None, "error": sc.error or sc.status})
         for er in sc.evaluator_results:
             for r in er.results:
+                error = r.get("errorCode") and f"{r['errorCode']}: {r.get('errorMessage', '')[:200]}"
+                if no_ground_truth(error):
+                    continue
                 ctx = (r.get("context") or {}).get("spanContext") or {}
                 items.append({"session_id": sc.session_id, "scenario_id": sc.scenario_id,
                               "evaluator": r.get("evaluatorName") or er.evaluator_id, "value": r.get("value"),
                               "label": r.get("label"), "explanation": (r.get("explanation") or "")[:600],
-                              "trace_id": ctx.get("traceId"),
-                              "error": r.get("errorCode") and f"{r['errorCode']}: {r.get('errorMessage', '')[:200]}"})
+                              "trace_id": ctx.get("traceId"), "error": error})
     return items
 
 
