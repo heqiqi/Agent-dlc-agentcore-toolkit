@@ -45,7 +45,7 @@ starter-kit 相对 lifecycle 新增或改进的:
 ## Setup
 
 ```bash
-npm i -g @aws/agentcore                                  # AgentCore CLI 1.0.x, Node >= 20.12
+npm i -g @aws/agentcore@1.0.1                            # AgentCore CLI 1.0.1 (same pin as CI), Node >= 20.12
 uv venv --python 3.12 .venv && uv pip install -p .venv -r requirements.txt   # or: python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
 (cd agent/evaldeck/agentcore/cdk && npm ci)              # CDK app dependencies (node_modules is not committed)
 export AWS_PROFILE=<profile> AWS_REGION=us-east-1        # nothing in the kit hard-codes an account, profile or region

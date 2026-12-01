@@ -8,7 +8,7 @@ reproducible. Model: `us.anthropic.claude-haiku-4-5-20251001-v1:0` (override wit
 ## Recreate it from scratch (what was run on 2026-11-06)
 
 ```bash
-npm i -g @aws/agentcore                     # CLI 1.0.x (Node >= 20.12); the Python starter toolkit is deprecated
+npm i -g @aws/agentcore@1.0.1               # CLI 1.0.1 (Node >= 20.12); the Python starter toolkit is deprecated
 agentcore create --name evaldeck --template agent-python-strands --skip-git
 cd evaldeck
 agentcore remove memory --name agentMemory  # template ships a 4-strategy Memory; not needed here (extraction cost)
