@@ -14,12 +14,16 @@
   the session key as well (for example a Gateway / JWT principal) before you serve several users per session.
 """
 
+import os
 from functools import lru_cache
+from pathlib import Path
 
 from bedrock_agentcore.runtime import BedrockAgentCoreApp, BedrockAgentCoreContext
 from strands import Agent
 from strands.agent.conversation_manager import SlidingWindowConversationManager
+from strands.vended_plugins.skills import AgentSkills
 
+from skills import skill_tools
 from model.load import load_model
 from parse import parse_payload
 from tools import TOOLS
@@ -48,15 +52,24 @@ def _system_prompt() -> tuple[str, tuple[tuple[str, str], ...]]:
     return DEFAULT_SYSTEM_PROMPT, (("evaldeck.prompt_source", "code_default"),)
 
 
+# Agent Skills (skills/<name>/SKILL.md, plus its tools.py when the skill has code). Only name + description go
+# into the system prompt; the agent loads the full instructions with the `skills` tool when a request matches.
+# On by default; set ENABLE_SKILLS=0 on the runtime to turn it off. Changing skills changes what the agent sees:
+# re-run the gate and re-baseline before shipping.
+SKILLS_DIR = Path(__file__).parent / "skills"
+ENABLE_SKILLS = os.getenv("ENABLE_SKILLS", "1").lower() not in ("0", "false", "no", "")
+
 HISTORY_MESSAGES = 40     # sliding window kept per session (older turns are dropped)
 
 
 @lru_cache(maxsize=16)      # one microVM serves one runtime session; the cache only bounds repeated calls
 def _get_agent(session_id: str, system_prompt: str, source: tuple[tuple[str, str], ...]) -> Agent:
     # one Agent per session keeps multi-turn history in memory for the life of the runtime session
-    return Agent(model=load_model(), system_prompt=system_prompt, tools=TOOLS,
+    extra = {"plugins": [AgentSkills(skills=SKILLS_DIR)]} if ENABLE_SKILLS else {}
+    tools = [*TOOLS, *skill_tools()] if ENABLE_SKILLS else TOOLS
+    return Agent(model=load_model(), system_prompt=system_prompt, tools=tools,
                  conversation_manager=SlidingWindowConversationManager(window_size=HISTORY_MESSAGES),
-                 trace_attributes=dict(source))
+                 trace_attributes=dict(source), **extra)
 
 
 app = BedrockAgentCoreApp()
